@@ -459,10 +459,13 @@ function flower(x,y,on){const c=on?'#f39ab0':'#3a3150';rect(x+2,y,3,7,c);rect(x,
 function hud(P){rect(0,0,W,14,'rgba(7,6,13,.5)');txt('ДЗЕН',4,5,INK,5);for(let i=0;i<5;i++)flower(28+i*9,3,i<an.zen);
   txt('УР. '+P.n+'/3',W-30,5,INK,5,'right');
   const k=clamp((an.wx)/(P.L.arena||P.L.len),0,1),bw=W-8;rect(4,14,bw,1,'#3a3150');rect(4,14,Math.round(bw*k),1,'#f39ab0');}
-function drawDialog(d,y){const h=50,x=4,w=W-8;panel(x,y,w,h,'#1b1730');portrait(d.who,x+3,y+3,T);
+// blocking dialogue: the game freezes, text types out, the next line waits for a press
+function drawDialog(d,y){const x=4,w=W-8,L=wrap(d.s,w-58,6),h=Math.max(50,30+L.length*9);
+  panel(x,y,w,h,'#1b1730');portrait(d.who,x+3,y+3,T);
   txt(NAMES[d.who],x+52,y+6,d.who==='claude'?'#ffc58a':d.who==='anton'?'#fbd08a':'#7fd3ff',5,'left');
-  para(d.s,x+52,y+16,w-58,INK,6,'left',9);}
-function queueLines(P,lines){for(const l of lines){const d=Math.max(2.4,l[1].length*.06);P.dq.push({who:l[0],s:l[1],t:d,t0:d});}}
+  let left=Math.floor(d.n);L.forEach((l,i)=>{if(left>0)txt(l.slice(0,left),x+52,y+16+i*9,INK,6,'left');left-=l.length+1;});
+  if(d.n>=d.s.length&&Math.floor(T*2.5)%2===0)txt((TOUCH?'КОСНИСЬ ЭКРАНА':'ПРОБЕЛ')+' ▶',x+w-6,y+h-10,'#7fd3ff',5,'right');}
+function queueLines(P,lines){for(const l of lines)P.dq.push({who:l[0],s:l[1],n:0,t:0});}
 
 // ---------- scenes: title ----------
 ST.title={enter(){this.t=0;A.song=null;},
@@ -542,9 +545,14 @@ ST.level={enter(a){const n=typeof a==='object'?a.n:a,cp=typeof a==='object'?a.cp
   update(dt){const P=this,L=P.L;P.t+=dt;if(P.banner>0)P.banner-=dt;if(P.wh>0)P.wh-=dt;
     an.stun=Math.max(0,an.stun-dt);an.inv=Math.max(0,an.inv-dt);an.ex=Math.max(0,an.ex-dt);an.cd=Math.max(0,an.cd-dt);if(inp.jt>0)inp.jt-=dt;
     if(an.say){an.say.t-=dt;if(an.say.t<=0)an.say=null;}
-    if(P.dlg){P.dlg.t-=dt;if(P.dlg.t<=0)P.dlg=null;}if(!P.dlg&&P.dq.length)P.dlg=P.dq.shift();
+    if(!P.dlg&&P.dq.length)P.dlg=P.dq.shift();
+    if(P.dlg){const d=P.dlg;d.t+=dt;d.n=Math.min(d.s.length,d.n+dt*45);
+      if(P.boss){const B=P.boss;B.t+=dt;B.mood=B.ph==='fall'?'dizzy':d.who==='claude'?'talk':'idle';}
+      if(AUTO&&d.t>.35)inp.pr=true;
+      if(inp.pr&&d.t>.25){if(d.n<d.s.length)d.n=d.s.length;else{P.dlg=P.dq.length?P.dq.shift():null;if(!P.dlg){an.needUp=inp.down;inp.jt=0;}}}
+      return;}
     if(AUTO)autoLevel(P);
-    for(const q of P.npcs)if(!q.said&&an.wx>q.x-80){q.said=true;queueLines(P,q.lines);}
+    for(const q of P.npcs)if(!q.said&&an.wx>q.x-46){q.said=true;queueLines(P,q.lines);}
     L.cps.forEach((x,i)=>{if(!P.cpOn[i]&&an.wx>x){P.cpOn[i]=true;P.cp=x;A.sfx('cp');addFx('ФОНАРЬ ЗАЖЖЁН',x-P.cam+5,GY-26,'#ffd27a',5,1.4);}});
     if(P.boss)bossUpd(P,dt);
     else{breath(dt,P);moveAnton(dt,P);foesUpd(dt,P);
@@ -598,7 +606,6 @@ function bossUpd(P,dt){const B=P.boss;B.t+=dt;
   breath(dt,P);moveAnton(dt,P);
   if(B.ph==='intro'||B.ph==='fall'){
     if(B.ph==='fall')B.fy=Math.min(8,B.fy+dt*20);
-    if(P.dlg){if(P.dlg.who==='claude'){B.mood=B.ph==='fall'?'dizzy':'talk';}if(inp.pr&&P.dlg.t<P.dlg.t0-.4)P.dlg.t=0;}
     if(!P.dlg&&!P.dq.length){if(B.ph==='fall'){go('term');return;}B.ph='fight';B.mood='idle';P.gusts.length=0;}
     return;}
   B.st-=dt;
