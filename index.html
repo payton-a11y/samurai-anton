@@ -274,9 +274,9 @@ function drawClaude(x,y,t,mood){x=Math.round(x);y=Math.round(y+Math.sin(t*2.2)*2
 function drawLantern(x,on,t){x=Math.round(x);const y=GY-16;rect(x+2,y+12,6,4,'#6d6a7a');rect(x+3,y+4,4,8,'#8d8a99');rect(x,y+2,10,2,'#6d6a7a');rect(x+1,y,8,2,'#8d8a99');
   rect(x+4,y+6,2,4,on?(Math.sin(t*6)>0?'#ffd27a':'#ffb84a'):'#2d2c3b');if(on){g.globalAlpha=.25;rect(x-3,y+1,16,12,'#ffd27a');g.globalAlpha=1;}}
 function drawTorii(x,c){x=Math.round(x);const y=GY-40;rect(x,y+8,4,32,c);rect(x+30,y+8,4,32,c);rect(x-4,y,42,4,c);rect(x-2,y+4,38,2,'#0b0a10');rect(x+2,y+12,30,3,c);}
-function drawPits(kind,pits,cam){for(const p of pits){const x=Math.round(p[0]-cam),w=p[1]-p[0];if(x>W||x+w<0)continue;
-  if(kind==='sun'){rect(x,GY,w,H-GY,'#140c0a');rect(x,GY,w,2,'#0b0706');rect(x-1,GY,2,3,'#6fa54a');rect(x+w-1,GY,2,3,'#6fa54a');}
-  else if(kind==='dusk'){rect(x,GY-1,w,H-GY+1,'#151436');for(let k=0;k<3;k++)rect(x+2+((Math.floor(T*10)+k*5)%Math.max(1,w-6)),GY+6+k*5,4,1,'#3c3a7a');
+function drawPits(kind,pits,cam){for(const p of pits){const x=Math.round(p[0]-cam),w=p[1]-p[0],kd=p[2]||kind;if(x>W||x+w<0)continue;
+  if(kd==='sun'){rect(x,GY,w,H-GY,'#140c0a');rect(x,GY,w,2,'#0b0706');rect(x-1,GY,2,3,'#6fa54a');rect(x+w-1,GY,2,3,'#6fa54a');}
+  else if(kd==='dusk'){rect(x,GY-1,w,H-GY+1,'#151436');for(let k=0;k<3;k++)rect(x+2+((Math.floor(T*10)+k*5)%Math.max(1,w-6)),GY+6+k*5,4,1,'#3c3a7a');
     rect(x,GY,2,2,'#5e321d');rect(x+w-2,GY,2,2,'#5e321d');rect(x+1,GY+2,1,2,'#9c5a34');rect(x+w-2,GY+2,1,2,'#9c5a34');}
   else{rect(x,GY,w,H-GY,'#05060c');for(let k=0;k<5;k++)if(Math.sin(T*4+k*1.7+p[0])>0)rect(x+2+((k*7)%Math.max(1,w-4)),GY+4+k*4,1,1,'#2fd3c3');rect(x,GY,1,H-GY,'#2fd3c3');rect(x+w-1,GY,1,H-GY,'#2fd3c3');}}}
 
@@ -311,46 +311,57 @@ function skyImg(key,cols){const k=key+W+'x'+GY;if(skyCache[k])return skyCache[k]
       x.fillStyle=cols[b];for(let i=0;i<W;i+=2)x.fillRect(i+1,y0,1,1);}}});}
 const STARS=Array.from({length:46},(_,i)=>({x:(i*97)%512,y:((i*61)%100)/100,p:i*.7}));
 function stars(maxY){for(const s of STARS){if(s.x>W)continue;const y=Math.round(4+s.y*(maxY-4));if(Math.sin(T*2+s.p)>-.3)rect(s.x,y,1,1,(s.p*10|0)%3?'#e9e4ff':'#fff2c4');}}
-// kind: 'sun' (level 1, title), 'dusk' (level 2 bridge), 'tower' (level 3)
-function drawScene(kind,sx){
-  if(kind==='sun'){
-    g.drawImage(skyImg('sun',['#2b1d4a','#4a2a63','#7a3466','#b4466a','#e2706a','#f5a56b','#fbd08a']),0,0);
-    const sun=LY.sun;g.drawImage(sun,Math.round(W*.66-sun.width/2),GY-58);
-    layer(LY.peak,GY-86,sx*.15);layer(LY.hill,GY-38,sx*.35);layer(LY.trees,GY-70,sx*.6);
-    rect(0,GY,W,H-GY,'#4a3226');rect(0,GY,W,2,'#6fa54a');rect(0,GY+2,W,1,'#3e6b3a');
-    for(let i=-(sx%16);i<W;i+=16){rect(Math.round(i+5),GY+7,2,1,'#5d4030');rect(Math.round(i+11),GY+13,1,1,'#5d4030');rect(Math.round(i+2),GY+18,2,1,'#3b281e');}
-  }else if(kind==='dusk'){
-    g.drawImage(skyImg('dusk',['#0e0f2a','#1b1c48','#2e2a66','#4b3a7d','#6d4a8a']),0,0);
-    stars(GY-50);g.drawImage(LY.moon,Math.round(W*.78),Math.round(Math.max(10,TOP*.5+14)));
-    layer(LY.city,GY-78,sx*.2);
-    rect(0,GY-20,W,20,'#151436');
+// kind: 'sun' (garden, title), 'dusk' (bridge), 'tower' (the AI tower, finale). Three layers, so that
+// two locations can meet on one screen: sky and far layers dissolve, the ground is cut at the gate.
+function sceneSky(kind,sx){
+  if(kind==='sun'){g.drawImage(skyImg('sun',['#2b1d4a','#4a2a63','#7a3466','#b4466a','#e2706a','#f5a56b','#fbd08a']),0,0);
+    const sun=LY.sun;g.drawImage(sun,Math.round(W*.66-sun.width/2),GY-58);}
+  else if(kind==='dusk'){g.drawImage(skyImg('dusk',['#0e0f2a','#1b1c48','#2e2a66','#4b3a7d','#6d4a8a']),0,0);
+    stars(GY-50);g.drawImage(LY.moon,Math.round(W*.78),Math.round(Math.max(10,TOP*.5+14)));}
+  else for(let y=0;y<GY;y+=64)for(let x=-(Math.floor(sx*.3)%64);x<W;x+=64)g.drawImage(LY.wall,x,y);}
+function sceneFar(kind,sx){
+  if(kind==='sun'){layer(LY.peak,GY-86,sx*.15);layer(LY.hill,GY-38,sx*.35);layer(LY.trees,GY-70,sx*.6);}
+  else if(kind==='dusk')layer(LY.city,GY-78,sx*.2);
+  else{layer(LY.racks,GY-72,sx*.5);
+    for(let i=0;i<14;i++){const lx=((i*37)%512)-(sx*.5%512),rx=((lx%512)+512)%512;if(rx<W&&Math.sin(T*5+i*1.7)>0)rect(Math.round(rx),GY-60+((i*13)%50),2,1,i%3?'#2fd3c3':'#ffb15a');}}}
+function sceneGround(kind,sx){
+  if(kind==='sun'){rect(0,GY,W,H-GY,'#4a3226');rect(0,GY,W,2,'#6fa54a');rect(0,GY+2,W,1,'#3e6b3a');
+    for(let i=-(sx%16);i<W;i+=16){rect(Math.round(i+5),GY+7,2,1,'#5d4030');rect(Math.round(i+11),GY+13,1,1,'#5d4030');rect(Math.round(i+2),GY+18,2,1,'#3b281e');}}
+  else if(kind==='dusk'){rect(0,GY-20,W,20,'#151436');
     for(let k=0;k<7;k++){const y=GY-18+k*3,o=((T*12+k*37)%40);for(let i=-o;i<W;i+=40)rect(Math.round(i),y,8+(k%3)*4,1,'#3c3a7a');}
     rect(0,GY-13,W,2,'#b8343c');
     for(let i=-(sx%32);i<W;i+=32){rect(Math.round(i),GY-16,3,16,'#b8343c');rect(Math.round(i),GY-17,3,1,'#e46a5f');}
     rect(0,GY,W,H-GY,'#2a1a20');rect(0,GY,W,3,'#9c5a34');rect(0,GY+3,W,1,'#5e321d');
-    for(let i=-(sx%12);i<W;i+=12)rect(Math.round(i),GY,1,3,'#5e321d');
-  }else{
-    for(let y=0;y<GY;y+=64)for(let x=-(Math.floor(sx*.3)%64);x<W;x+=64)g.drawImage(LY.wall,x,y);
-    layer(LY.racks,GY-72,sx*.5);
-    for(let i=0;i<14;i++){const lx=((i*37)%512)-(sx*.5%512),rx=((lx%512)+512)%512;if(rx<W&&Math.sin(T*5+i*1.7)>0)rect(Math.round(rx),GY-60+((i*13)%50),2,1,i%3?'#2fd3c3':'#ffb15a');}
-    rect(0,GY,W,H-GY,'#262b40');rect(0,GY,W,1,'#2fd3c3');
-    for(let i=-(sx%16);i<W;i+=16)rect(Math.round(i),GY+1,1,H-GY,'#1d2133');
-  }
-}
+    for(let i=-(sx%12);i<W;i+=12)rect(Math.round(i),GY,1,3,'#5e321d');}
+  else{rect(0,GY,W,H-GY,'#262b40');rect(0,GY,W,1,'#2fd3c3');for(let i=-(sx%16);i<W;i+=16)rect(Math.round(i),GY+1,1,H-GY,'#1d2133');}}
+function drawScene(kind,sx){sceneSky(kind,sx);sceneFar(kind,sx);sceneGround(kind,sx);}
+function clipX(x0,x1,fn){g.save();g.beginPath();g.rect(x0,0,x1-x0,H);g.clip();fn();g.restore();}
+// zones: [{x0,scene,tr}] along one level; tr = how a zone meets the previous one ('dissolve' sky, or 'cut' into a building)
+function drawWorld(zones,cam){let i=0;while(i+1<zones.length&&zones[i+1].x0<=cam)i++;
+  const A=zones[i],B=zones[i+1],s=B?Math.round(B.x0-cam):W;
+  if(!B||s>=W)return drawScene(A.scene,cam);
+  if(B.tr==='dissolve'){const k=clamp((cam+W-B.x0)/W,0,1);
+    sceneSky(A.scene,cam);g.globalAlpha=k;sceneSky(B.scene,cam);
+    g.globalAlpha=1-k;sceneFar(A.scene,cam);g.globalAlpha=k;sceneFar(B.scene,cam);g.globalAlpha=1;
+    clipX(0,s,()=>sceneGround(A.scene,cam));clipX(s,W,()=>sceneGround(B.scene,cam));return;}
+  clipX(0,s,()=>drawScene(A.scene,cam));clipX(s,W,()=>drawScene(B.scene,cam));
+  rect(s-1,0,7,GY+1,'#0d0f1a');rect(s,0,1,GY,'#2fd3c3');rect(s+4,0,1,GY,'#232842');
+  for(let y=6;y<GY-4;y+=12)rect(s+2,y,1,1,'#2fd3c3');}
 
-// ---------- game: levels ----------
+// ---------- game: one level, three locations ----------
 const TUT1=TOUCH?'Держи кнопку ДУТЬ — вдох. Отпусти — ветер сдует бота.':'Держи X — вдох. Отпусти — ветер сдует бота.';
 const TUT2=TOUCH?'Кнопка ПРЫЖОК — через ямы и на ботов сверху.':'Пробел — прыжок: через ямы и на ботов сверху.';
-const LV={
-  1:{name:'САД АВТООТВЕТЧИКОВ',sub:'Меча у Тони нет. Зато есть дыхание.',scene:'sun',len:1300,pits:[[430,458],[860,888]],cps:[650],
-    npcs:[{k:'master',x:96,lines:[['master','Ботов мечом не возьмёшь, Тони. Дыши.'],['master',TUT1],['master',TUT2]]}],
-    foes:[['w',250],['w',330],['w',560],['s',700],['w',760],['w',990],['w',1060],['s',1140]]},
-  2:{name:'МОСТ СПАМА',sub:'Спам летает высоко. Вдыхай дольше, и ветер поднимется выше.',scene:'dusk',len:1520,pits:[[300,328],[640,668],[1010,1038]],cps:[720],
-    npcs:[{k:'fisher',x:470,lines:[['fisher','Сегодня клюёт только спам.'],['fisher','Капчу на воротах бери полным вдохом: держи, пока полоска не станет зелёной.']]}],
-    foes:[['s',230],['w',400],['s',560],['s',600],['w',780],['s',880],['s',935],['w',1100],['s',1180],['w',1250],['c',1430]]},
-  3:{name:'БАШНЯ ИИ',sub:'Последний страж хозяина: ИИ-босс Клод.',scene:'tower',len:1000,pits:[[280,308],[520,548]],cps:[],arena:760,
-    npcs:[{k:'bot',x:100,lines:[['bot','Клод наверху. Он очень вежливый.'],['bot','Это и пугает.']]}],
-    foes:[['r',360],['s',440],['r',630],['s',690]]}};
+// x0 = where a location begins: the torii gate into the bridge, the captcha gate into the tower
+const ZONES=[{x0:0,scene:'sun',name:'САД АВТООТВЕТЧИКОВ',tag:'САД'},
+  {x0:500,scene:'dusk',name:'МОСТ СПАМА',tag:'МОСТ',tr:'dissolve'},
+  {x0:1006,scene:'tower',name:'БАШНЯ ИИ',tag:'БАШНЯ',tr:'cut'}];
+const zoneAt=x=>{let i=0;while(i+1<ZONES.length&&ZONES[i+1].x0<=x)i++;return i;};
+const LV={len:1700,arena:1400,cps:[530,1036],
+  pits:[[350,378],[820,848],[1250,1278]].map(p=>p.concat(ZONES[zoneAt(p[0])].scene)),
+  npcs:[{k:'master',x:120,lines:[['master','Ботов мечом не возьмёшь, Тони. Дыши.'],['master',TUT1],['master',TUT2]]},
+    {k:'fisher',x:600,lines:[['fisher','Сегодня клюёт только спам.'],['fisher','Капчу на воротах бери полным вдохом: держи '+(TOUCH?'ДУТЬ':'X')+', пока полоска не станет зелёной.']]},
+    {k:'bot',x:1095,lines:[['bot','Клод наверху. Он очень вежливый. Это и пугает.']]}],
+  foes:[['w',210],['w',290],['w',440],['s',720],['w',770],['s',900],['s',930],['c',975],['r',1150],['s',1200],['r',1330]]};
 const NAMES={anton:'ТОНИ',master:'МАСТЕР',fisher:'РЫБАК',bot:'РОБОТ-УБОРЩИК',claude:'КЛОД'};
 const FT={w:{w:12,h:14,res:.1,spd:[14,18],alt:0},r:{w:12,h:14,res:.15,spd:[20,24],alt:0},s:{w:14,h:12,res:.12,spd:[20,26],alt:40},c:{w:18,h:20,res:.9,spd:[0,0],alt:0}};
 const HINT=TOUCH?'':'ПРОБЕЛ — ПРЫЖОК · ДЕРЖИ X — ДУТЬ';
@@ -457,8 +468,9 @@ function drawFoe(P,f){const x=f.x-P.cam,fn=f.k==='s'?drawSpam:f.k==='c'?drawCapt
 // ---------- game: HUD, dialogue box ----------
 function flower(x,y,on){const c=on?'#f39ab0':'#3a3150';rect(x+2,y,3,7,c);rect(x,y+2,7,3,c);rect(x+3,y+3,1,1,on?'#ffe08a':'#2a2340');}
 function hud(P){rect(0,0,W,14,'rgba(7,6,13,.5)');txt('ДЗЕН',4,5,INK,5);for(let i=0;i<5;i++)flower(28+i*9,3,i<an.zen);
-  txt('УР. '+P.n+'/3',W-30,5,INK,5,'right');
-  const k=clamp((an.wx)/(P.L.arena||P.L.len),0,1),bw=W-8;rect(4,14,bw,1,'#3a3150');rect(4,14,Math.round(bw*k),1,'#f39ab0');}
+  txt(ZONES[P.zi].tag+' '+(P.zi+1)+'/3',W-30,5,INK,5,'right');
+  const bw=W-8,k=clamp(an.wx/P.L.arena,0,1);rect(4,14,bw,1,'#3a3150');rect(4,14,Math.round(bw*k),1,'#f39ab0');
+  for(const Z of ZONES)if(Z.x0)rect(4+Math.round(bw*Z.x0/P.L.arena),13,1,3,'#fbd08a');}
 // blocking dialogue: the game freezes, text types out, the next line waits for a press
 function drawDialog(d,y){const x=4,w=W-8,L=wrap(d.s,w-58,6),h=Math.max(50,30+L.length*9);
   panel(x,y,w,h,'#1b1730');portrait(d.who,x+3,y+3,T);
@@ -490,7 +502,7 @@ const CHAT=[
   {a:0,s:'Охрана! Тут самурай без записи.',tm:'04:20',ty:1}];
 ST.chat={enter(){this.i=0;this.t=0;this.wait=.6;this.ty=false;this.end=0;this.n=0;A.song='calm';},
   update(dt){this.t+=dt;
-    if(this.end){this.end+=dt;if(this.end>.6&&inp.pr)go('card',1);return;}
+    if(this.end){this.end+=dt;if(this.end>.6&&inp.pr)go('level',{cp:0});return;}
     this.wait-=dt;if(inp.pr)this.wait=Math.min(this.wait,0);
     if(this.wait>0)return;
     if(this.i>=CHAT.length){this.end=.01;return;}
@@ -513,14 +525,7 @@ ST.chat={enter(){this.i=0;this.t=0;this.wait=.6;this.ty=false;this.end=0;this.n=
     if(this.end){if(Math.floor(this.end*2.5)%2===0)txt(TAP.toUpperCase()+' — В ПУТЬ ▶',W/2,H-11,'#6ab3f3',6,'center',null);}
     else txt('Сообщение',8,H-10,'#5f7385',5,'left',null);}};
 
-// ---------- scenes: level cards and the lost screen ----------
-ST.card={enter(n){this.n=n;this.t=0;A.song='calm';},
-  update(dt){this.t+=dt;petals(dt,3);if((this.t>.6&&inp.pr)||this.t>4.5)go('level',this.n);},
-  draw(){rect(0,0,W,H,'#0b0916');const L=LV[this.n],cy=Math.round(H/2-38);
-    txt('УРОВЕНЬ '+this.n+' ИЗ 3',W/2,cy,'#f39ab0',8,'center');txt(L.name,W/2,cy+16,INK,8,'center');
-    para(L.sub,W/2,cy+34,W-28,'#b3a98f',6,'center',11);
-    drawAnton(Math.round(W/2-12),cy+96,['w1','stand','w2','stand'][Math.floor(this.t*8)%4]);
-    if(this.t>.6&&Math.floor(this.t*2)%2===0)txt(TAP+' ▶',W/2,H-9,'#6c6488',5,'center');}};
+// ---------- scenes: the lost screen ----------
 ST.lost={enter(a){this.a=a;this.t=0;A.song=null;A.sfx('lose');},
   update(dt){this.t+=dt;if(this.t>.8&&inp.pr)go('level',this.a);},
   draw(){rect(0,0,W,H,'#0b0916');const cy=Math.round(H/2-30);
@@ -529,19 +534,19 @@ ST.lost={enter(a){this.a=a;this.t=0;A.song=null;A.sfx('lose');},
     para(this.a.cp?'Глубокий вдох — и снова с последнего фонаря.':'Глубокий вдох — и снова в путь.',W/2,cy+16,W-28,INK,6,'center',11);
     if(this.t>.8&&Math.floor(this.t*2)%2===0)txt(TAP+' ▶',W/2,H-14,'#6c6488',5,'center');}};
 
-// ---------- scenes: a level (3 of them; the last one ends with the boss) ----------
+// ---------- scenes: the level (garden, bridge, tower; the tower ends with the boss) ----------
 function autoLevel(P){if(P.boss)return autoBoss(P);
   if(an.og&&an.edge)inp.jt=.15;
   let near=999,nf=null;for(const f of P.foes){if(!f.act||f.dead||f.blown||f.x<an.wx-4)continue;const d=f.x-(an.wx+17);if(d<near){near=d;nf=f;}}
   const need=nf&&nf.k==='c'?.95:.45;
   if(!an.charging)inp.down=near<70&&an.cd<=0&&an.stun<=0&&!an.needUp;
   else if(an.ch>=need||near<6)inp.down=false;}
-ST.level={enter(a){const n=typeof a==='object'?a.n:a,cp=typeof a==='object'?a.cp||0:0,L=this.L=LV[n];
-    Object.assign(this,{n,cp,gusts:[],dq:[],dlg:null,t:0,cnt:{},hold:false,boss:null,exit:0,banner:cp?0:2.6});
+ST.level={enter(a){const cp=a&&a.cp||0,L=this.L=LV;
+    Object.assign(this,{cp,gusts:[],dq:[],dlg:null,t:0,cnt:{},hold:false,boss:null,banner:2.6});
     this.foes=L.foes.filter(f=>f[1]>cp+60).map(f=>mkFoe(f[0],f[1]));
-    this.npcs=L.npcs.map(q=>Object.assign({said:q.x<cp+40},q));this.cpOn=L.cps.map(x=>x<=cp);
-    resetAnton();inp.jt=0;an.wx=cp?cp-10:16;an.y=GY;this.cam=Math.max(0,an.wx-44);A.song='main';
-    if(L.arena&&cp>=L.arena)bossStart(this,true);},
+    this.npcs=L.npcs.map(q=>Object.assign({said:cp>0&&q.x<cp+100},q));this.cpOn=L.cps.map(x=>x<=cp);
+    resetAnton();inp.jt=0;an.wx=cp?cp-10:16;an.y=GY;this.cam=Math.max(0,an.wx-44);this.zi=zoneAt(an.wx+11);A.song='main';
+    if(cp>=L.arena)bossStart(this,true);},
   update(dt){const P=this,L=P.L;P.t+=dt;if(P.banner>0)P.banner-=dt;if(P.wh>0)P.wh-=dt;
     an.stun=Math.max(0,an.stun-dt);an.inv=Math.max(0,an.inv-dt);an.ex=Math.max(0,an.ex-dt);an.cd=Math.max(0,an.cd-dt);if(inp.jt>0)inp.jt-=dt;
     if(an.say){an.say.t-=dt;if(an.say.t<=0)an.say=null;}
@@ -554,19 +559,18 @@ ST.level={enter(a){const n=typeof a==='object'?a.n:a,cp=typeof a==='object'?a.cp
     if(AUTO)autoLevel(P);
     for(const q of P.npcs)if(!q.said&&an.wx>q.x-46){q.said=true;queueLines(P,q.lines);}
     L.cps.forEach((x,i)=>{if(!P.cpOn[i]&&an.wx>x){P.cpOn[i]=true;P.cp=x;A.sfx('cp');addFx('ФОНАРЬ ЗАЖЖЁН',x-P.cam+5,GY-26,'#ffd27a',5,1.4);}});
+    const zi=zoneAt(an.wx+11);if(zi>P.zi){P.zi=zi;P.banner=2.6;A.sfx('msg');}
     if(P.boss)bossUpd(P,dt);
     else{breath(dt,P);moveAnton(dt,P);foesUpd(dt,P);
       gustUpd(dt,P,P.foes,(f,q)=>{if(q.p>=f.res)return blowFoe(P,f,q.p);
         if(f.k==='c')say(f,'Дышите глубже, человек',1.6);else{f.x+=10+18*q.p;say(f,pick(LINES.weak),1.2);}A.sfx('weak');weakHint(P,f);});
       P.cam=Math.max(P.cam,Math.min(an.wx-44,L.len-W));
-      if(L.arena&&an.wx>=L.arena&&an.og&&!an.dead)bossStart(P,false);
-      if(!L.arena&&!P.exit&&an.wx>L.len-34){P.exit=.01;A.sfx('win');}
-      if(P.exit){P.exit+=dt;if(P.exit>1.3)go('card',P.n+1);}}
-    if(an.dead){an.dead+=dt;if(an.dead>1.5)go('lost',{n:P.n,cp:P.cp});}},
-  draw(){const P=this,L=P.L;drawScene(L.scene,P.cam);drawPits(L.scene,L.pits,P.cam);
+      if(an.wx>=L.arena&&an.og&&!an.dead)bossStart(P,false);}
+    if(an.dead){an.dead+=dt;if(an.dead>1.5)go('lost',{cp:P.cp});}},
+  draw(){const P=this,L=P.L;drawWorld(ZONES,P.cam);drawPits('sun',L.pits,P.cam);
     L.cps.forEach((x,i)=>{if(x-P.cam>-20&&x-P.cam<W+20)drawLantern(x-P.cam,P.cpOn[i],T);});
-    if(P.n===1)drawTorii(L.len-60-P.cam,'#c8323c');
-    if(P.n===2){const c=L.foes.find(f=>f[0]==='c'),gx=Math.round(c[1]-P.cam-8);if(gx>-50&&gx<W+10){rect(gx,GY-38,3,38,'#8a5a34');rect(gx+31,GY-38,3,38,'#8a5a34');rect(gx-3,GY-41,40,3,'#c8323c');}}
+    const tx=ZONES[1].x0-32-P.cam;if(tx>-50&&tx<W+10)drawTorii(tx,'#c8323c');
+    const c=L.foes.find(f=>f[0]==='c'),gx=Math.round(c[1]-P.cam-8);if(gx>-50&&gx<W+10){rect(gx,GY-38,3,38,'#8a5a34');rect(gx+31,GY-38,3,38,'#8a5a34');rect(gx-3,GY-41,40,3,'#c8323c');}
     for(const q of P.npcs){const x=q.x-P.cam;if(x>-30&&x<W+30)drawNPC(q,x,GY-24,T);}
     for(const f of P.foes)drawFoe(P,f);
     if(P.boss)bossDraw(P);
@@ -576,8 +580,8 @@ ST.level={enter(a){const n=typeof a==='object'?a.n:a,cp=typeof a==='object'?a.cp
     hud(P);if(P.boss)bossHud(P);
     const dy=Math.round(18+TOP*.25)+(P.boss?14:0);
     if(P.dlg)drawDialog(P.dlg,dy);
-    else if(P.banner>0){const w=Math.min(W-16,Math.ceil(tw(L.name,6))+20);panel(Math.round(W/2-w/2),dy,w,20,'#1b1730');txt(L.name,W/2,dy+7,'#fbd08a',6,'center');}
-    if(P.exit)txt('ПУТЬ СВОБОДЕН!',W/2,dy+8,'#7fd36e',8,'center');
+    else if(P.banner>0&&!P.boss){const Z=ZONES[P.zi],top='ЛОКАЦИЯ '+(P.zi+1)+' ИЗ 3',w=Math.min(W-16,Math.ceil(Math.max(tw(Z.name,6),tw(top,5)))+20);
+      panel(Math.round(W/2-w/2),dy,w,28,'#1b1730');txt(top,W/2,dy+6,'#f39ab0',5,'center');txt(Z.name,W/2,dy+16,'#fbd08a',6,'center');}
     if(HINT)txt(HINT,W/2,H-9,'#d9c9a8',5,'center');}};
 
 // ---------- the boss: Claude ----------
@@ -589,8 +593,7 @@ const CL={
   weak:['Интересная попытка! Однако…','Это был ветерок?','Уточните запрос.'],
   quip:['Я ценю вашу настойчивость.','Давайте я подведу итоги…','Как ИИ, я не могу вас пропустить.'],
   hit:['Ой. Давайте сделаем паузу и подумаем…','Сжимаю контекст… не помогает!'],
-  win:[['claude','Ладно, ладно! Сдаюсь.'],['claude','Вы дышите сильнее любого бота.'],['claude','Передам хозяину ваше сообщение.'],
-    ['claude','Вот черновик. Отправите сами: так надёжнее.']]};
+  win:[['claude','Ладно, ладно! Сдаюсь. Вы дышите сильнее любого бота.'],['claude','Передам хозяину ваше сообщение. Вот черновик — отправите сами, так надёжнее.']]};
 const bossX=P=>P.cam+Math.min(W-58,174);
 function bossStart(P,quick){P.hold=true;for(const f of P.foes)if(!f.blown){f.dead=true;f.sq=0;}
   P.cp=P.L.arena;P.cam=an.wx-44;P.dq=[];P.dlg=null;
@@ -691,7 +694,7 @@ function frame(now){requestAnimationFrame(frame);let dt=last?(now-last)/1000:0;l
   inp.pr=false;}
 function boot(){resize();initArt();
   if(document.fonts&&document.fonts.load)document.fonts.load('8px "Press Start 2P"','АБВ abc').catch(()=>{});
-  const route={chat:['chat'],c1:['level',1],c2:['level',2],c3:['level',3],boss:['level',{n:3,cp:760}],fin:['term'],lost:['lost',{n:1,cp:0}]}[HASH.replace(/auto|fast|-/g,'')];
+  const route={chat:['chat'],c1:['level',{cp:0}],c2:['level',{cp:LV.cps[0]}],c3:['level',{cp:LV.cps[1]}],boss:['level',{cp:LV.arena}],fin:['term'],lost:['lost',{cp:0}]}[HASH.replace(/auto|fast|-/g,'')];
   if(route)go(route[0],route[1]);else go('title');
   requestAnimationFrame(frame);}
 boot();
