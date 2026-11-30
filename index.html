@@ -204,9 +204,9 @@ function rim(src,col){const sw=src.width,sh=src.height,d=src.getContext('2d').ge
 // ---------- art: Tony, the player: head cut from his photo (same palette as the portrait), hand-drawn body ----------
 const SPR={},NPC={};
 const PORTRAIT=new Image();PORTRAIT.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAECklEQVR42sVYX0hTYRQ/iZMYG7bFJi621igUh7M9yKyH/jxESgRFT5XmQwQKYg9hSOJTFAOTIISCnmZ/Rv8wGGVgD/2B5sWH0eSuKWa3iVtucC/iGLF66OHY1/W79367m4GHPYzd736/8/ud851zvm27/SYBW2FVsEW2ZcDV+peaw5dj6Rwn1i4tCb8KK/ijwVjndLoBIGBd3Xvlsf7dtumJ8cLouXgqCwD8sshYRpw4f+PufwAmqPOSgRBlG3rAhq8qKS8AZKQ8AOhExZWLc9yjod4KgTGoSLcCY2OzgGPp3CZTd2lJKDurUWSkKxaKAPlyUb27rD6XZbPneA0s7AVWY43VWLMR1e532Co8xz6XHUmbQRK1IestJnLYrMaa4y0eBiSLMaYVwWYTRUhE9e6yDnYE/A4beR1DVgZjdLlkVouFIuKhi3KiBHtvWcDNXvcsLyhRrcaawY6A3Cciiaq88VSWG+pVFpMqLVRKZ2QGAIMdAfL01sUT3W1ehmDoWcC6qjfG7qYm8h3Llqpns7ygRRR/97nsWrmtDiwkErhpOJokXOWGT0vahWOtWoWoyrHTqPyMT83Ik5YqZ+NTM8g4NM0T2ZUA+AjpLoyeoyBoxiM93WOdB8PR5NUXH2Pp3PEWj2q+zPIC7sigTh7hyrWxS+pSf7h2qvdo4+IcR5puOJpUPUs+lz00zWNyyRmrqkoWxNK5D9dOqQBfONYqF9bTEPA0BDJSXqk2Zk1wkiMRIQlMYSNp1RhvOMf1FpNYELGTD9wLAcBY50Gfyx6OJqmQk0Qdn5rxO2zxVDYj5TNSvt5iykj5eCqLyUzCHEvn/A6bue++CvAsL3S3eYOTnFgo3nn1XrVeYk2msGPpXEbK/03+vFgoovdy/eOp7KGbLzUZx9K5eotph3OfUkCkq3UoyZEjX/hlEQsAVd1UgM199w8BPD9x2Gmi9z17oBEpyuuGqnOUN+FoUqtZ0bWaiIzW9/DTkZUJIZGQ1zI5NupcsotUMle/qzt9cvceAFj7/q2srYlxYi0nFgcqmEAiP/f/98lrs1cYv8OGzZg97Sqxq3eatutC+M0aj0peMn4VVkZ6uoMPn+iKcfPXcOTZ6/V+JSt+VFZjxuJ0xobfcIV5++WH5oQbGUaM0DSPO5490MiY4rA0kjJH2dMZobwYx9K5eclA2kZwklM2AELd77B5GgLUPcpgrKNQWYyRLuGqOnYp60mz17128joATPS3c2ItAMjjqgt4or/9+WdJ66JGNMeZ8N/MNPig8n8EzJFhIdjFQJUHkqJb+T8CQrALmzyAgf1maJqnRkwUuWzG5sjwRH87Hgw9d3B+WZR3+LLorjPGPMJdhibnnU43gKTn5XA06T9jq4AuAPwBCGke/weqqYkAAAAASUVORK5CYII=';
-const SHEET=new Image(),AFR=['stand','w1','w2','jump','inhale','inhaleJ','red','exhale','hurt'],AFW=24,AFH=35;
+const SHEET=new Image(),AFR=['stand','w1','w2','jump','inhale','inhaleJ','red','exhale','hurt'],AFW=28,AFH=41;
 SHEET.onload=()=>AFR.forEach((k,i)=>{SPR[k]=mkC(AFW,AFH,x=>x.drawImage(SHEET,i*AFW,0,AFW,AFH,0,0,AFW,AFH));});
-SHEET.src='data:image/png;base64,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';
+SHEET.src='data:image/png;base64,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';
 function buildSprites(){
   NPC.master=mkSpr([
 "......YYYY......","....YYYYYYYY....","..YYYYYYYYYYYY..","YYyyyyyyyyyyyyYY","....ssssssss....","....sesssses....",
@@ -219,7 +219,7 @@ function buildSprites(){
 ".....sSSSSs.....","....UUUUUUUU....","...UUUuUUuUUU...","..UUUUuUUuUUUU..","..UUUUuUUuUUUU..","..sUUUuUUuUUUs..",
 "...UUUuUUuUUU...","...uuuuuuuuuu...","...UUUUUUUUUU...","...UUUU..UUUU...","...UUUU..UUUU...","....ff....ff...."]);
 }
-function drawAnton(x,feet,fr,a){const s=SPR[fr]||SPR.stand;if(!s)return;if(a!=null)g.globalAlpha=a;g.drawImage(s,Math.round(x)-1,Math.round(feet)-AFH+1);g.globalAlpha=1;}
+function drawAnton(x,feet,fr,a){const s=SPR[fr]||SPR.stand;if(!s)return;if(a!=null)g.globalAlpha=a;g.drawImage(s,Math.round(x)-2,Math.round(feet)-39);g.globalAlpha=1;}
 function drawJanitor(x,y,t){x=Math.round(x);y=Math.round(y);const b=Math.floor(t*3)%2;
   rect(x+3,y+4,10,9,'#0b0a10');rect(x+4,y+5,8,7,'#9fb3c8');rect(x+5,y+7,2,2,'#7ff3ff');rect(x+9,y+7,2,2,'#7ff3ff');rect(x+6,y+10,4,1,'#2a3f66');
   rect(x+7,y+1,1,3,'#9fb3c8');rect(x+6,y,3,1,b?'#ffd27a':'#7a5233');
@@ -354,7 +354,7 @@ const LV={
 const NAMES={anton:'ТОНИ',master:'МАСТЕР',fisher:'РЫБАК',bot:'РОБОТ-УБОРЩИК',claude:'КЛОД'};
 const FT={w:{w:12,h:14,res:.1,spd:[14,18],alt:0},r:{w:12,h:14,res:.15,spd:[20,24],alt:0},s:{w:14,h:12,res:.12,spd:[20,26],alt:40},c:{w:18,h:20,res:.9,spd:[0,0],alt:0}};
 const HINT=TOUCH?'':'ПРОБЕЛ — ПРЫЖОК · ДЕРЖИ X — ДУТЬ';
-function weakHint(P,f){if(P.wh>0)return;P.wh=2.2;addFx(f.k==='c'||f.boss?'НУЖЕН ПОЛНЫЙ ВДОХ!':'ДЕРЖИ ДУТЬ ДОЛЬШЕ!',an.wx-P.cam+11,an.y-48,'#ffd27a',5,1.5);}
+function weakHint(P,f){if(P.wh>0)return;P.wh=2.2;addFx(f.k==='c'||f.boss?'НУЖЕН ПОЛНЫЙ ВДОХ!':'ДЕРЖИ ДУТЬ ДОЛЬШЕ!',an.wx-P.cam+11,an.y-52,'#ffd27a',5,1.5);}
 const LINES={
   w:['/srart? Не знаю такой команды','Хозяин занят','Нажмите /help','Ваше сообщение очень важно для нас','Бип-буп. Кто здесь?','Попробуйте позже','Хозяин спит, не будите'],
   r:['Доступ запрещён','Предъявите токен','Клод занят. Навсегда.'],
@@ -368,9 +368,9 @@ const WALK=34,AIRV=70,GRAV=560,JUMPV=-190;
 const an={};
 function resetAnton(){Object.assign(an,{wx:0,y:GY,vy:0,og:true,coy:0,ch:0,over:0,stun:0,inv:0,ex:0,wt:0,zen:5,cd:0,ct:0,charging:false,
   needUp:inp.down,say:null,dead:0,walking:false,fullSaid:false,edge:false});}
-function inhaleFx(P){if(Math.random()<.22){const a=R(0,TAU),r=R(12,18),nx=an.wx-P.cam+20,ny=an.y-18,sx=nx+Math.cos(a)*r,sy=ny+Math.sin(a)*r;addP(sx,sy,(nx-sx)/.3,(ny-sy)/.3,'#bfe6ff',.3,1,0);}}
-function exhale(c,P){const p=c>=.9?1:c;P.gusts.push({x:an.wx+19,x0:an.wx+19,cy:an.y-18,p,hh:6+26*p,range:40+170*p,hit:new Set()});
-  an.ex=.3;an.cd=.15;stats.breaths++;A.sfx('puff',p);if(p===1){shake=2;addFx('ПОЛНЫЙ ВЫДОХ!',an.wx-P.cam+34,an.y-44,'#7fd36e',6,.8);}}
+function inhaleFx(P){if(Math.random()<.22){const a=R(0,TAU),r=R(12,18),nx=an.wx-P.cam+20,ny=an.y-22,sx=nx+Math.cos(a)*r,sy=ny+Math.sin(a)*r;addP(sx,sy,(nx-sx)/.3,(ny-sy)/.3,'#bfe6ff',.3,1,0);}}
+function exhale(c,P){const p=c>=.9?1:c;P.gusts.push({x:an.wx+19,x0:an.wx+19,cy:an.y-22,p,hh:6+26*p,range:40+170*p,hit:new Set()});
+  an.ex=.3;an.cd=.15;stats.breaths++;A.sfx('puff',p);if(p===1){shake=2;addFx('ПОЛНЫЙ ВЫДОХ!',an.wx-P.cam+34,an.y-48,'#7fd36e',6,.8);}}
 function breath(dt,P){
   if(an.dead)return;
   if(an.needUp){if(!inp.down)an.needUp=false;return;}
@@ -400,7 +400,7 @@ function fellInPit(P){const p=P.L.pits.filter(q=>q[0]<an.wx+30).pop()||[an.wx+30
   an.wx=p[0]-24;an.y=GY;an.vy=0;an.og=true;an.inv=1.6;}
 function hurtAnton(P,f,pit){an.zen--;stats.hits++;an.inv=1.4;an.stun=pit?0:.4;an.charging=false;an.ch=0;an.over=0;
   if(f){f.x+=34;if(f.k==='s')f.alt=f.alt0;say(f,pick(LINES.hitA),1.6);}
-  A.sfx('hurt');shake=3;addFx('-1 ДЗЕН',an.wx-P.cam+11,an.y-40,'#f39ab0',6,.9);
+  A.sfx('hurt');shake=3;addFx('-1 ДЗЕН',an.wx-P.cam+11,an.y-44,'#f39ab0',6,.9);
   if(an.zen<=0){an.dead=.01;A.song=null;}}
 function drawAntonPlay(P){const x=an.wx-P.cam;
   if(an.dead){if(an.y<=H){g.save();g.translate(x+11,an.y);g.rotate(-Math.PI/2*Math.min(1,an.dead*3));drawAnton(-11,0,'hurt');g.restore();}return;}
@@ -409,10 +409,10 @@ function drawAntonPlay(P){const x=an.wx-P.cam;
   if(an.charging)fr=!an.og?'inhaleJ':an.over>.9?'red':'inhale';else if(an.ex>0)fr='exhale';
   else if(!an.og)fr='jump';else if(an.stun>0)fr='hurt';else if(an.walking)fr=['w1','stand','w2','stand'][Math.floor(an.wt*8)%4];
   drawAnton(x,an.y,fr);
-  if(an.charging){const bw=22,bx=Math.round(x),by=Math.round(an.y)-39,full=an.ch>=.9;rect(bx-1,by-1,bw+2,5,'#000');
+  if(an.charging){const bw=22,bx=Math.round(x),by=Math.round(an.y)-43,full=an.ch>=.9;rect(bx-1,by-1,bw+2,5,'#000');
     rect(bx,by,Math.round(bw*an.ch),3,an.over>.9&&Math.floor(T*12)%2?'#e8584a':full?'#7fd36e':'#7fd3ff');rect(bx+Math.round(bw*.9),by-1,1,5,'#fff');
     if(full)txt('ПОЛНЫЙ!',bx+11,by-9,'#7fd36e',5,'center');}
-  if(an.stun>0&&!an.charging)for(let i=0;i<3;i++){const a=T*8+i*2.1;rect(Math.round(x+11+Math.cos(a)*6),Math.round(an.y-34+Math.sin(a)*2),1,1,'#ffe08a');}}
+  if(an.stun>0&&!an.charging)for(let i=0;i<3;i++){const a=T*8+i*2.1;rect(Math.round(x+11+Math.cos(a)*6),Math.round(an.y-38+Math.sin(a)*2),1,1,'#ffe08a');}}
 
 // ---------- game: gusts and foes ----------
 function gustUpd(dt,P,targets,onHit){for(let i=P.gusts.length-1;i>=0;i--){const q=P.gusts[i];q.x+=230*dt;
@@ -446,7 +446,7 @@ function foesUpd(dt,P){
     f.y=GY-f.alt-f.h;
     if(f.k==='c'&&!f.say&&f.x-(an.wx+17)<40)say(f,'Докажите, что вы не робот',2.6);
     if(an.dead||f.k==='c')continue;
-    const ax0=an.wx+6,ax1=an.wx+16,ay0=an.y-32,ay1=an.y;
+    const ax0=an.wx+6,ax1=an.wx+16,ay0=an.y-34,ay1=an.y;
     if(ax1>f.x&&ax0<f.x+f.w&&ay1>f.y&&ay0<f.y+f.h){
       if(an.vy>30&&an.y-f.y<9)stomp(P,f);else if(an.inv<=0)hurtAnton(P,f);}}}
 function drawFoe(P,f){const x=f.x-P.cam,fn=f.k==='s'?drawSpam:f.k==='c'?drawCaptcha:drawWalker;if(x<-40||x>W+40)return;
@@ -519,8 +519,8 @@ ST.card={enter(n){this.n=n;this.t=0;A.song='calm';},
   draw(){rect(0,0,W,H,'#0b0916');const L=LV[this.n],cy=Math.round(H/2-38);
     txt('УРОВЕНЬ '+this.n+' ИЗ 3',W/2,cy,'#f39ab0',8,'center');txt(L.name,W/2,cy+16,INK,8,'center');
     para(L.sub,W/2,cy+34,W-28,'#b3a98f',6,'center',11);
-    drawAnton(Math.round(W/2-11),cy+92,['w1','stand','w2','stand'][Math.floor(this.t*8)%4]);
-    if(this.t>.6&&Math.floor(this.t*2)%2===0)txt(TAP+' ▶',W/2,H-14,'#6c6488',5,'center');}};
+    drawAnton(Math.round(W/2-12),cy+96,['w1','stand','w2','stand'][Math.floor(this.t*8)%4]);
+    if(this.t>.6&&Math.floor(this.t*2)%2===0)txt(TAP+' ▶',W/2,H-9,'#6c6488',5,'center');}};
 ST.lost={enter(a){this.a=a;this.t=0;A.song=null;A.sfx('lose');},
   update(dt){this.t+=dt;if(this.t>.8&&inp.pr)go('level',this.a);},
   draw(){rect(0,0,W,H,'#0b0916');const cy=Math.round(H/2-30);
@@ -572,7 +572,7 @@ ST.level={enter(a){const n=typeof a==='object'?a.n:a,cp=typeof a==='object'?a.cp
     if(P.boss)bossDraw(P);
     drawAntonPlay(P);gustDraw(P);
     for(const f of P.foes)if(f.say&&(!f.dead||f.sq>0))bubble(f.say.s,f.x-P.cam+f.w/2,f.y-2);
-    if(an.say)bubble(an.say.s,an.wx-P.cam+11,an.y-36,{bg:'#fde2e8'});
+    if(an.say)bubble(an.say.s,an.wx-P.cam+11,an.y-40,{bg:'#fde2e8'});
     hud(P);if(P.boss)bossHud(P);
     const dy=Math.round(18+TOP*.25)+(P.boss?14:0);
     if(P.dlg)drawDialog(P.dlg,dy);
@@ -612,7 +612,7 @@ function bossUpd(P,dt){const B=P.boss;B.t+=dt;
   if(B.st<=0&&!an.dead){B.st=[1.3,1.7,2.1][B.hp-1];const s=pick(CL.shots),w=Math.ceil(tw(s,5))+6,air=Math.random()<.3;
     B.shots.push({x:bossX(P)-w,y:air?GY-30:GY-10,w,h:9,s,air,v:44+(3-B.hp)*10,blown:false,dead:false});B.mood='talk';B.mt=.4;A.sfx('blip');}
   for(let i=B.shots.length-1;i>=0;i--){const s=B.shots[i];s.x-=s.v*dt;
-    if(an.inv<=0&&!an.dead&&s.x<=an.wx+16&&s.x+s.w>=an.wx+6&&s.y+s.h>=an.y-32&&s.y<=an.y){B.shots.splice(i,1);hurtAnton(P,null);continue;}
+    if(an.inv<=0&&!an.dead&&s.x<=an.wx+16&&s.x+s.w>=an.wx+6&&s.y+s.h>=an.y-34&&s.y<=an.y){B.shots.splice(i,1);hurtAnton(P,null);continue;}
     if(s.x+s.w<P.cam-4)B.shots.splice(i,1);}
   B.tg.x=bossX(P)+4+B.ox;B.tg.y=GY-58+B.fy;
   gustUpd(dt,P,B.shots.concat([B.tg]),(t,q)=>{
@@ -670,7 +670,7 @@ ST.term={enter(){Object.assign(this,{ph:0,t:0,n:0,done:0,ct:0,total:1,ax:40,wt:0
   draw(){const P=this;
     if(P.ph<2){drawScene('tower',0);drawClaude(W-34,GY-44,T,'dizzy');drawPC(W-80);
       drawAnton(P.ax,GY,P.walk?['w1','stand','w2','stand'][Math.floor(P.wt*8)%4]:'stand');
-      if(P.say)bubble(P.say.s,P.ax+11,GY-36,{bg:'#fde2e8'});return;}
+      if(P.say)bubble(P.say.s,P.ax+11,GY-40,{bg:'#fde2e8'});return;}
     rect(0,0,W,H,'#0b0916');
     const side=matchMedia('(orientation:landscape)').matches;let x=6,y=6,w=W-12,h=H-12;
     const c=finEl.hidden?null:finEl.firstElementChild.getBoundingClientRect(),wr=cv.getBoundingClientRect();
