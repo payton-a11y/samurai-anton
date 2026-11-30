@@ -392,7 +392,8 @@ const an={};
 function resetAnton(){Object.assign(an,{wx:0,y:GY,vy:0,og:true,coy:0,ch:0,over:0,stun:0,inv:0,ex:0,wt:0,zen:5,cd:0,ct:0,charging:false,
   needUp:inp.down,say:null,dead:0,walking:false,fullSaid:false,edge:false});}
 function inhaleFx(P){if(Math.random()<.22){const a=R(0,TAU),r=R(12,18),nx=an.wx-P.cam+20,ny=an.y-22,sx=nx+Math.cos(a)*r,sy=ny+Math.sin(a)*r;addP(sx,sy,(nx-sx)/.3,(ny-sy)/.3,'#bfe6ff',.3,1,0);}}
-function exhale(c,P){const p=c>=.9?1:c;P.gusts.push({x:an.wx+19,x0:an.wx+19,cy:an.y-22,p,hh:6+26*p,range:40+170*p,hit:new Set()});
+// fy: the gust always sweeps down to Tony's feet, so even a short breath clears a word rolling along the ground
+function exhale(c,P){const p=c>=.9?1:c;P.gusts.push({x:an.wx+19,x0:an.wx+19,cy:an.y-22,fy:an.y,p,hh:6+26*p,range:50+160*p,hit:new Set()});
   an.ex=.3;an.cd=.15;stats.breaths++;A.sfx('puff',p);if(p===1){shake=2;addFx('ПОЛНЫЙ ВЫДОХ!',an.wx-P.cam+34,an.y-48,'#7fd36e',6,.8);}}
 function breath(dt,P){
   if(an.dead)return;
@@ -438,13 +439,14 @@ function drawAntonPlay(P){const x=an.wx-P.cam;
   if(an.stun>0&&!an.charging)for(let i=0;i<3;i++){const a=T*8+i*2.1;rect(Math.round(x+11+Math.cos(a)*6),Math.round(an.y-38+Math.sin(a)*2),1,1,'#ffe08a');}}
 
 // ---------- game: gusts and foes ----------
+const gTop=q=>q.cy-q.hh,gBot=q=>Math.max(q.cy+q.hh,q.fy);
 function gustUpd(dt,P,targets,onHit){for(let i=P.gusts.length-1;i>=0;i--){const q=P.gusts[i];q.x+=230*dt;
-  if(Math.random()<.8)addP(q.x-P.cam-R(0,6),q.cy+R(-q.hh,q.hh),R(40,90),R(-8,8),'#e8f6ff',.25,1,0);
+  if(Math.random()<.8)addP(q.x-P.cam-R(0,6),R(gTop(q),gBot(q)-2),R(40,90),R(-8,8),'#e8f6ff',.25,1,0);
   for(const b of targets){if(b.blown||b.dead||q.hit.has(b))continue;
-    if(q.x+4>=b.x&&q.x-16<=b.x+b.w&&b.y+b.h>=q.cy-q.hh&&b.y<=q.cy+q.hh){q.hit.add(b);onHit(b,q);}}
+    if(q.x+4>=b.x&&q.x-16<=b.x+b.w&&b.y+b.h>=gTop(q)&&b.y<=gBot(q)){q.hit.add(b);onHit(b,q);}}
   if(q.x-q.x0>q.range)P.gusts.splice(i,1);}}
-function gustDraw(P){for(const q of P.gusts){const k=(q.x-q.x0)/q.range,n=2+Math.round(q.p*4),len=6+Math.round(q.p*8),gx=q.x-P.cam;g.globalAlpha=Math.max(0,1-k);
-  for(let j=0;j<n;j++){const y=Math.round(q.cy-q.hh+(j+.5)*(2*q.hh/n)),x=Math.round(gx-(j%2)*4);
+function gustDraw(P){for(const q of P.gusts){const k=(q.x-q.x0)/q.range,n=2+Math.round(q.p*4),len=6+Math.round(q.p*8),gx=q.x-P.cam,t0=gTop(q),span=gBot(q)-3-t0;g.globalAlpha=Math.max(0,1-k);
+  for(let j=0;j<n;j++){const y=Math.round(t0+(j+.5)*(span/n)),x=Math.round(gx-(j%2)*4);
     rect(x-len,y,len,1,'#e8f6ff');rect(x,y-1,2,1,'#e8f6ff');rect(x+2,y,1,2,'#e8f6ff');rect(x-len-3,y+1,3,1,'#9fd3ff');}
   g.globalAlpha=1;}}
 function say(b,s,t){b.say={s,t:t||1.6};}
@@ -628,14 +630,18 @@ function bossUpd(P,dt){const B=P.boss;B.t+=dt;
   if(B.st<=0&&!an.dead){B.st=[1.3,1.7,2.1][B.hp-1];const s=pick(CL.shots),w=Math.ceil(tw(s,5))+6,air=Math.random()<.3;
     B.shots.push({x:bossX(P)-w,y:air?GY-30:GY-10,w,h:9,s,air,v:44+(3-B.hp)*10,blown:false,dead:false});B.mood='talk';B.mt=.4;A.sfx('blip');}
   for(let i=B.shots.length-1;i>=0;i--){const s=B.shots[i];s.x-=s.v*dt;
-    if(an.inv<=0&&!an.dead&&s.x<=an.wx+16&&s.x+s.w>=an.wx+6&&s.y+s.h>=an.y-34&&s.y<=an.y){B.shots.splice(i,1);hurtAnton(P,null);continue;}
+    const touch=!an.dead&&s.x<=an.wx+16&&s.x+s.w>=an.wx+6&&s.y+s.h>=an.y-34&&s.y<=an.y;
+    // landing on a word from above breaks it, like a bot; any other touch hurts
+    if(touch&&an.vy>30&&an.y-s.y<9){popShot(P,s);an.vy=-150;an.og=false;A.sfx('stomp');continue;}
+    if(touch&&an.inv<=0){B.shots.splice(i,1);hurtAnton(P,null);continue;}
     if(s.x+s.w<P.cam-4)B.shots.splice(i,1);}
   B.tg.x=bossX(P)+4+B.ox;B.tg.y=GY-58+B.fy;
   gustUpd(dt,P,B.shots.concat([B.tg]),(t,q)=>{
     if(t===B.tg){if(q.p>=.9)bossHit(P);else{B.say={s:pick(CL.weak),t:1.6};A.sfx('weak');weakHint(P,{boss:1});}return;}
-    const k=B.shots.indexOf(t);if(k>=0)B.shots.splice(k,1);A.sfx('pop');
-    for(let i=0;i<6;i++)addP(t.x-P.cam+t.w/2,t.y+4,R(-30,60),R(-50,20),'#fff1dc',.4,1,80);});
+    popShot(P,t);A.sfx('pop');});
   if(!B.say&&Math.random()<dt*.12)B.say={s:pick(CL.quip),t:1.8};}
+function popShot(P,s){const B=P.boss,k=B.shots.indexOf(s);if(k>=0)B.shots.splice(k,1);
+  for(let i=0;i<6;i++)addP(s.x-P.cam+s.w/2,s.y+4,R(-30,60),R(-50,20),'#fff1dc',.4,1,80);}
 function bossHit(P){const B=P.boss;B.hp--;B.mood='hurt';B.mt=1;B.ox=10;shake=4;A.sfx('hit');stats.blown++;
   for(let i=0;i<14;i++)addP(bossX(P)-P.cam+24,GY-34,R(-20,90),R(-80,40),pick(['#ffd59a','#fff1dc','#e39a5b']),.6,2,80);
   if(B.hp>0){B.say={s:CL.hit[2-B.hp],t:2};return;}
@@ -649,7 +655,7 @@ function bossHud(P){const B=P.boss,bw=64,bx=Math.round(W/2-bw/2),by=18;
 
 // ---------- finale: the 8-bit terminal and the real Telegram link ----------
 // Anton sends this from his own account, so it speaks in his voice (the emoji only goes to Telegram, the pixel font has none)
-const MSG_TXT='Пан, привет! Прорвался через всех твоих ботов и победил Клода в бою дыхания. Соскучился — давай созвонимся или встретимся. Когда тебе удобно?';
+const MSG_TXT='Прорвался через всех твоих ботов и победил Клода. Когда созвон?';
 const MSG='⚔️ '+MSG_TXT;
 const TG_USER='paytonparry'; // @username Пана без «@»: кнопка откроет сразу его чат с готовым текстом
 const GAME_URL='https://payton-a11y.github.io/samurai-anton/'; // нужен только для ссылки «поделиться», если ника нет
