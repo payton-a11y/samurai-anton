@@ -85,6 +85,7 @@ bj.addEventListener('pointerdown',e=>{e.preventDefault();bj.classList.add('on');
 bb.addEventListener('pointerdown',e=>{e.preventDefault();try{bb.setPointerCapture(e.pointerId);}catch(_){}bb.classList.add('on');press();});
 ['pointerup','pointercancel'].forEach(t=>bb.addEventListener(t,()=>{bb.classList.remove('on');release();}));
 [bj,bb].forEach(b=>b.addEventListener('contextmenu',e=>e.preventDefault()));
+if(!TOUCH){bj.innerHTML='▲<br>ПРЫЖОК<small>пробел</small>';bb.innerHTML='<small>держи X</small>ДУТЬ';}
 const JUMPK=new Set(['Space','ArrowUp','KeyW']),BLOWK=new Set(['KeyX','KeyZ','Enter','ShiftLeft','ShiftRight']);
 addEventListener('keydown',e=>{
   if(e.target&&e.target.closest&&e.target.closest('#fin'))return;
@@ -390,7 +391,9 @@ const LV={
     npcs:[{k:'bot',x:100,lines:[['bot','Клод наверху. Он очень вежливый.'],['bot','Это и пугает.']]}],
     foes:[['r',360],['s',440],['r',630],['s',690]]}};
 const NAMES={anton:'АНТОН',master:'МАСТЕР',fisher:'РЫБАК',bot:'РОБОТ-УБОРЩИК',claude:'КЛОД'};
-const FT={w:{w:12,h:14,res:.2,spd:[14,18],alt:0},r:{w:12,h:14,res:.3,spd:[20,24],alt:0},s:{w:14,h:12,res:.25,spd:[20,26],alt:40},c:{w:18,h:20,res:.9,spd:[0,0],alt:0}};
+const FT={w:{w:12,h:14,res:.1,spd:[14,18],alt:0},r:{w:12,h:14,res:.15,spd:[20,24],alt:0},s:{w:14,h:12,res:.12,spd:[20,26],alt:40},c:{w:18,h:20,res:.9,spd:[0,0],alt:0}};
+const HINT=TOUCH?'':'ПРОБЕЛ — ПРЫЖОК · ДЕРЖИ X — ДУТЬ';
+function weakHint(P,f){if(P.wh>0)return;P.wh=2.2;addFx(f.k==='c'||f.boss?'НУЖЕН ПОЛНЫЙ ВДОХ!':'ДЕРЖИ ДУТЬ ДОЛЬШЕ!',an.wx-P.cam+11,an.y-48,'#ffd27a',5,1.5);}
 const LINES={
   w:['/srart? Не знаю такой команды','Хозяин занят','Нажмите /help','Ваше сообщение очень важно для нас','Бип-буп. Кто здесь?','Попробуйте позже','Хозяин спит, не будите'],
   r:['Доступ запрещён','Предъявите токен','Клод занят. Навсегда.'],
@@ -575,7 +578,7 @@ ST.level={enter(a){const n=typeof a==='object'?a.n:a,cp=typeof a==='object'?a.cp
     this.npcs=L.npcs.map(q=>Object.assign({said:q.x<cp+40},q));this.cpOn=L.cps.map(x=>x<=cp);
     resetAnton();inp.jt=0;an.wx=cp?cp-10:16;an.y=GY;this.cam=Math.max(0,an.wx-44);A.song='main';
     if(L.arena&&cp>=L.arena)bossStart(this,true);},
-  update(dt){const P=this,L=P.L;P.t+=dt;if(P.banner>0)P.banner-=dt;
+  update(dt){const P=this,L=P.L;P.t+=dt;if(P.banner>0)P.banner-=dt;if(P.wh>0)P.wh-=dt;
     an.stun=Math.max(0,an.stun-dt);an.inv=Math.max(0,an.inv-dt);an.ex=Math.max(0,an.ex-dt);an.cd=Math.max(0,an.cd-dt);if(inp.jt>0)inp.jt-=dt;
     if(an.say){an.say.t-=dt;if(an.say.t<=0)an.say=null;}
     if(P.dlg){P.dlg.t-=dt;if(P.dlg.t<=0)P.dlg=null;}if(!P.dlg&&P.dq.length)P.dlg=P.dq.shift();
@@ -585,7 +588,7 @@ ST.level={enter(a){const n=typeof a==='object'?a.n:a,cp=typeof a==='object'?a.cp
     if(P.boss)bossUpd(P,dt);
     else{breath(dt,P);moveAnton(dt,P);foesUpd(dt,P);
       gustUpd(dt,P,P.foes,(f,q)=>{if(q.p>=f.res)return blowFoe(P,f,q.p);
-        if(f.k==='c')say(f,'Дышите глубже, человек',1.6);else{f.x+=10+18*q.p;say(f,pick(LINES.weak),1.2);}A.sfx('weak');});
+        if(f.k==='c')say(f,'Дышите глубже, человек',1.6);else{f.x+=10+18*q.p;say(f,pick(LINES.weak),1.2);}A.sfx('weak');weakHint(P,f);});
       P.cam=Math.max(P.cam,Math.min(an.wx-44,L.len-W));
       if(L.arena&&an.wx>=L.arena&&an.og&&!an.dead)bossStart(P,false);
       if(!L.arena&&!P.exit&&an.wx>L.len-34){P.exit=.01;A.sfx('win');}
@@ -605,7 +608,8 @@ ST.level={enter(a){const n=typeof a==='object'?a.n:a,cp=typeof a==='object'?a.cp
     const dy=Math.round(18+TOP*.25)+(P.boss?14:0);
     if(P.dlg)drawDialog(P.dlg,dy);
     else if(P.banner>0){const w=Math.min(W-16,Math.ceil(tw(L.name,6))+20);panel(Math.round(W/2-w/2),dy,w,20,'#1b1730');txt(L.name,W/2,dy+7,'#fbd08a',6,'center');}
-    if(P.exit)txt('ПУТЬ СВОБОДЕН!',W/2,dy+8,'#7fd36e',8,'center');}};
+    if(P.exit)txt('ПУТЬ СВОБОДЕН!',W/2,dy+8,'#7fd36e',8,'center');
+    if(HINT)txt(HINT,W/2,H-9,'#d9c9a8',5,'center');}};
 
 // ---------- the boss: Claude ----------
 const CL={
@@ -644,7 +648,7 @@ function bossUpd(P,dt){const B=P.boss;B.t+=dt;
     if(s.x+s.w<P.cam-4)B.shots.splice(i,1);}
   B.tg.x=bossX(P)+4+B.ox;B.tg.y=GY-58+B.fy;
   gustUpd(dt,P,B.shots.concat([B.tg]),(t,q)=>{
-    if(t===B.tg){if(q.p>=.9)bossHit(P);else{B.say={s:pick(CL.weak),t:1.6};A.sfx('weak');}return;}
+    if(t===B.tg){if(q.p>=.9)bossHit(P);else{B.say={s:pick(CL.weak),t:1.6};A.sfx('weak');weakHint(P,{boss:1});}return;}
     const k=B.shots.indexOf(t);if(k>=0)B.shots.splice(k,1);A.sfx('pop');
     for(let i=0;i<6;i++)addP(t.x-P.cam+t.w/2,t.y+4,R(-30,60),R(-50,20),'#fff1dc',.4,1,80);});
   if(!B.say&&Math.random()<dt*.12)B.say={s:pick(CL.quip),t:1.8};}
