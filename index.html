@@ -39,8 +39,8 @@ body{margin:0;touch-action:none;-webkit-user-select:none;user-select:none;-webki
 </div>
 <div id="fin" hidden>
 <div class="card">
-<a id="send" href="https://t.me/" target="_blank" rel="noopener">ОТПРАВИТЬ ХОЗЯИНУ ▶</a>
-<p class="hint">Откроется чат с хозяином в Телеграме, текст уже будет в поле ввода. Останется нажать «Отправить».</p>
+<a id="send" href="https://t.me/" target="_blank" rel="noopener">ОТПРАВИТЬ ПАНУ ▶</a>
+<p class="hint">Откроется чат с Паном в Телеграме, текст уже будет в поле ввода. Останется нажать «Отправить».</p>
 <div class="row"><button id="copy" type="button">СКОПИРОВАТЬ ТЕКСТ</button><button id="again" type="button">ПРОЙТИ ЕЩЁ РАЗ</button></div>
 <p class="hint" id="stats"></p>
 </div>
@@ -56,17 +56,24 @@ const TOUCH=matchMedia('(pointer: coarse)').matches,TAP=TOUCH?'коснись э
 const HASH=location.hash.slice(1),AUTO=/auto/.test(HASH),SPD=/fast/.test(HASH)?4:1;
 const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
+// thumb buttons in CSS px, the same numbers as in the stylesheet: portrait / landscape
+const CTL={p:{size:96,pad:16,side:14},l:{size:78,pad:10,side:10}};
 function resize(){
   const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,3);DPRK=d;
   const cw=Math.max(1,Math.round(r.width*d)),ch=Math.max(1,Math.round(r.height*d));
   if(cv.width!==cw)cv.width=cw;if(cv.height!==ch)cv.height=ch;
-  const a=r.width/Math.max(1,r.height);
+  const rw=Math.max(1,r.width),rh=Math.max(1,r.height),a=rw/rh,land=a>=4/3,c=land?CTL.l:CTL.p,bw=c.size+c.side+4;
   // landscape: 144 tall, up to 256 wide; portrait: 192 wide, extra sky on top
-  if(a>=4/3){H=144;W=Math.round(Math.min(256,144*a));}
+  if(land){H=144;W=Math.round(Math.min(256,144*a));
+    // a phone held sideways: the world gets a little narrower, so the thumb buttons sit in the black side bars
+    if(TOUCH){const wm=Math.floor((rw-2*bw)*144/rh);if(wm>=176)W=Math.min(W,wm);}}
   else{W=192;H=Math.round(clamp(192/a,144,340));}
-  TOP=H-144;GY=H-24;
   S=Math.min(cw/W,ch/H);if(S>=2&&Math.floor(S)/S>.9)S=Math.floor(S);
   OX=Math.round((cw-W*S)/2);OY=Math.round((ch-H*S)/2);
+  // the thumb buttons stand on the ground band under the feet: never over Tony, the bots or the pits
+  GY=H-24;
+  if(TOUCH&&!(land&&OX>=bw*d))GY=clamp(Math.floor(((rh-c.size-c.pad-4)*d-OY)/S),Math.min(120,H-44),H-24);
+  TOP=Math.max(0,GY-120);
 }
 addEventListener('resize',resize);
 
@@ -326,14 +333,19 @@ function sceneFar(kind,sx){
     for(let i=0;i<14;i++){const lx=((i*37)%512)-(sx*.5%512),rx=((lx%512)+512)%512;if(rx<W&&Math.sin(T*5+i*1.7)>0)rect(Math.round(rx),GY-60+((i*13)%50),2,1,i%3?'#2fd3c3':'#ffb15a');}}}
 function sceneGround(kind,sx){
   if(kind==='sun'){rect(0,GY,W,H-GY,'#4a3226');rect(0,GY,W,2,'#6fa54a');rect(0,GY+2,W,1,'#3e6b3a');
-    for(let i=-(sx%16);i<W;i+=16){rect(Math.round(i+5),GY+7,2,1,'#5d4030');rect(Math.round(i+11),GY+13,1,1,'#5d4030');rect(Math.round(i+2),GY+18,2,1,'#3b281e');}}
+    for(let y=GY+7,k=0;y<H;y+=11,k++)for(let i=-((sx+k*7)%16);i<W;i+=16){rect(Math.round(i+5),y,2,1,'#5d4030');rect(Math.round(i+11),y+6,k%2?2:1,1,k%2?'#3b281e':'#5d4030');}}
   else if(kind==='dusk'){rect(0,GY-20,W,20,'#151436');
     for(let k=0;k<7;k++){const y=GY-18+k*3,o=((T*12+k*37)%40);for(let i=-o;i<W;i+=40)rect(Math.round(i),y,8+(k%3)*4,1,'#3c3a7a');}
     rect(0,GY-13,W,2,'#b8343c');
     for(let i=-(sx%32);i<W;i+=32){rect(Math.round(i),GY-16,3,16,'#b8343c');rect(Math.round(i),GY-17,3,1,'#e46a5f');}
     rect(0,GY,W,H-GY,'#2a1a20');rect(0,GY,W,3,'#9c5a34');rect(0,GY+3,W,1,'#5e321d');
-    for(let i=-(sx%12);i<W;i+=12)rect(Math.round(i),GY,1,3,'#5e321d');}
-  else{rect(0,GY,W,H-GY,'#262b40');rect(0,GY,W,1,'#2fd3c3');for(let i=-(sx%16);i<W;i+=16)rect(Math.round(i),GY+1,1,H-GY,'#1d2133');}}
+    for(let i=-(sx%12);i<W;i+=12)rect(Math.round(i),GY,1,3,'#5e321d');
+    // tall band on phones: the river under the deck, and the piers
+    if(H-GY>36){const wy=GY+14;rect(0,wy,W,H-wy,'#151436');
+      for(let k=0;wy+2+k*4<H;k++){const o=(T*12+k*37)%40;for(let i=-o;i<W;i+=40)rect(Math.round(i),wy+2+k*4,8+(k%3)*4,1,'#3c3a7a');}
+      for(let i=-(sx%64);i<W;i+=64)rect(Math.round(i+20),wy,8,H-wy,'#2a1a20');}}
+  else{rect(0,GY,W,H-GY,'#262b40');rect(0,GY,W,1,'#2fd3c3');for(let i=-(sx%16);i<W;i+=16)rect(Math.round(i),GY+1,1,H-GY,'#1d2133');
+    for(let y=GY+12;y<H;y+=12)rect(0,y,W,1,'#1d2133');}}
 function drawScene(kind,sx){sceneSky(kind,sx);sceneFar(kind,sx);sceneGround(kind,sx);}
 function clipX(x0,x1,fn){g.save();g.beginPath();g.rect(x0,0,x1-x0,H);g.clip();fn();g.restore();}
 // zones: [{x0,scene,tr}] along one level; tr = how a zone meets the previous one ('dissolve' sky, or 'cut' into a building)
@@ -449,7 +461,8 @@ function foesUpd(dt,P){
   for(const f of P.foes){if(f.say){f.say.t-=dt;if(f.say.t<=0)f.say=null;}
     if(f.blown){f.x+=f.vx*dt;f.y+=f.vy*dt;f.rot+=f.vr*dt;continue;}
     if(f.dead){f.sq-=dt;continue;}
-    if(!f.act){if(f.x-P.cam<W+8){f.act=true;foeLine(P,f);}else continue;}
+    if(!f.act){if(f.x-P.cam<W+8)f.act=true;else continue;}
+    if(!f.spoke&&f.x+f.w-P.cam<W-4){f.spoke=true;foeLine(P,f);} // speaks only once fully in frame
     f.t+=dt;
     if(f.k==='w'||f.k==='r'){const nx=f.x+f.dir*f.spd*dt,edge=f.dir<0?nx-1:nx+f.w+1;if(pitAt(P.L,edge))f.dir*=-1;else f.x=nx;
       if(f.x<P.cam-40)f.dead=true;}
@@ -520,7 +533,7 @@ ST.chat={enter(){this.i=0;this.t=0;this.wait=.6;this.ty=false;this.end=0;this.n=
       txt(m.tm,x+w-5,y+h-8,m.a?'#8fb3d1':'#6c7f92',5,'right',null);y-=5;}
     rect(0,0,W,21,'#17212b');rect(0,21,W,1,'#0a0f15');
     rect(6,4,13,13,'#3a9fd8');rect(8,7,9,6,'#0e1a2a');rect(9,8,2,2,'#7ff3ff');rect(14,8,2,2,'#7ff3ff');
-    txt('ХОЗЯИН',25,4,INK,6,'left',null);txt(this.ty?'печатает...':'бот · отвечает за хозяина',25,13,this.ty?'#6ab3f3':'#7f91a4',5,'left',null);
+    txt('ПАН',25,4,INK,6,'left',null);txt(this.ty?'печатает...':'бот · отвечает за Пана',25,13,this.ty?'#6ab3f3':'#7f91a4',5,'left',null);
     rect(0,H-16,W,16,'#17212b');
     if(this.end){if(Math.floor(this.end*2.5)%2===0)txt(TAP.toUpperCase()+' — В ПУТЬ ▶',W/2,H-11,'#6ab3f3',6,'center',null);}
     else txt('Сообщение',8,H-10,'#5f7385',5,'left',null);}};
@@ -593,7 +606,7 @@ const CL={
   weak:['Интересная попытка! Однако…','Это был ветерок?','Уточните запрос.'],
   quip:['Я ценю вашу настойчивость.','Давайте я подведу итоги…','Как ИИ, я не могу вас пропустить.'],
   hit:['Ой. Давайте сделаем паузу и подумаем…','Сжимаю контекст… не помогает!'],
-  win:[['claude','Ладно, ладно! Сдаюсь. Вы дышите сильнее любого бота.'],['claude','Передам хозяину ваше сообщение. Вот черновик — отправите сами, так надёжнее.']]};
+  win:[['claude','Ладно, ладно! Сдаюсь. Вы дышите сильнее любого бота.'],['claude','Передам Пану ваше сообщение. Вот черновик — отправите сами, так надёжнее.']]};
 const bossX=P=>P.cam+Math.min(W-58,174);
 function bossStart(P,quick){P.hold=true;for(const f of P.foes)if(!f.blown){f.dead=true;f.sq=0;}
   P.cp=P.L.arena;P.cam=an.wx-44;P.dq=[];P.dlg=null;
@@ -635,8 +648,10 @@ function bossHud(P){const B=P.boss,bw=64,bx=Math.round(W/2-bw/2),by=18;
   txt('ИИ-БОСС КЛОД',W/2,by,'#ffc58a',5,'center');for(let i=0;i<3;i++){rect(bx+i*22,by+8,20,4,'#000');if(i<B.hp)rect(bx+i*22+1,by+9,18,2,'#e39a5b');}}
 
 // ---------- finale: the 8-bit terminal and the real Telegram link ----------
-const MSG='⚔️ Хозяин! Это Клод. Самурай Тони прошёл всех ботов и победил меня в бою дыхания. Соскучился, предлагает созвониться или встретиться. Когда тебе удобно?';
-const TG_USER='paytonparry'; // @username хозяина без «@»: кнопка откроет сразу его чат с готовым текстом
+// Anton sends this from his own account, so it speaks in his voice (the emoji only goes to Telegram, the pixel font has none)
+const MSG_TXT='Пан, привет! Прорвался через всех твоих ботов и победил Клода в бою дыхания. Соскучился — давай созвонимся или встретимся. Когда тебе удобно?';
+const MSG='⚔️ '+MSG_TXT;
+const TG_USER='paytonparry'; // @username Пана без «@»: кнопка откроет сразу его чат с готовым текстом
 const GAME_URL='https://payton-a11y.github.io/samurai-anton/'; // нужен только для ссылки «поделиться», если ника нет
 function tgLink(){return TG_USER?'https://t.me/'+TG_USER+'?text='+encodeURIComponent(MSG)
   :'https://t.me/share/url?url='+encodeURIComponent(GAME_URL)+'&text='+encodeURIComponent(MSG);}
@@ -652,9 +667,9 @@ function drawPC(x){const y=GY-16;rect(x,y,44,3,'#6b4a2e');rect(x+2,y+3,3,13,'#4a
   for(let i=0;i<4;i++)rect(x+12,y-17+i*3,(i*7+Math.floor(T*4))%16+4,1,'#5dff7a');
   rect(x+18,y-5,8,3,'#a89c7c');rect(x+12,y-2,20,2,'#d8ccad');}
 function drawCRT(x,y,w,h,P,side){rect(x,y,w,h,'#cbbf9f');rect(x+1,y+1,w-2,h-2,'#b3a684');rect(x+4,y+4,w-8,h-13,'#1d1a12');rect(x+5,y+5,w-10,h-15,'#04140a');
-  const iw=w-18,plain=MSG.replace(/^\S+\s/,'');let sz=6,lh=10,body=wrap(plain,iw,sz);
-  if((body.length+4)*lh+22>h){sz=5;lh=8;body=wrap(plain,iw,sz);}
-  const lines=['КЛОД> черновик для хозяина',''].concat(body,['','ОТПРАВЛЯЕТ ТОНИ '+(side?'▶':'▼')]);
+  const iw=w-18;let sz=6,lh=10,body=wrap(MSG_TXT,iw,sz);
+  if((body.length+4)*lh+22>h){sz=5;lh=8;body=wrap(MSG_TXT,iw,sz);}
+  const lines=['КЛОД> черновик для Пана',''].concat(body,['','ОТПРАВЛЯЕТ ТОНИ '+(side?'▶':'▼')]);
   P.total=lines.reduce((a,l)=>a+l.length,0);
   let left=P.n,yy=y+Math.max(9,Math.round((h-9-lines.length*lh)/2));
   for(let i=0;i<lines.length&&left>0;i++){const l=lines[i],s=l.slice(0,left);left-=l.length;
