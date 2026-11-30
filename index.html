@@ -2,7 +2,6 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
 <style>
 /* Single-look arcade screen: one full-bleed pixel canvas, two thumb buttons while playing, a DOM card for the final Telegram link. */
 :root{--bg:#07060d;--ink:#f4ead5;--dim:#b3a98f;--line:#4a4063;--tg:#2f8fd0;--card:#120f1f;color-scheme:dark}
@@ -48,6 +47,11 @@ body{margin:0;touch-action:none;-webkit-user-select:none;user-select:none;-webki
 </div>
 <script>
 'use strict';
+// The pixel font comes in the background: a <link> in the page would hold this script until Google answers,
+// so a slow or blocked Google would leave a black screen. Until it arrives the text uses a system monospace.
+(function(){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap';
+  l.onload=()=>{if(document.fonts&&document.fonts.load)document.fonts.load('8px "Press Start 2P"','АБВ abc').catch(()=>{});};
+  (document.head||document.documentElement).appendChild(l);})();
 // ---------- core: screen ----------
 const cv=document.getElementById('cv'),g=cv.getContext('2d');
 let W=256,H=144,TOP=0,GY=120,S=1,OX=0,OY=0,DPRK=1,shake=0,T=0;
@@ -80,19 +84,21 @@ function resize(){
 addEventListener('resize',resize);
 
 // ---------- core: input. inp.down = breath held, inp.pr = any press (story), inp.jt = jump buffer ----------
-const inp={down:false,pr:false,jt:0},ptr=new Set();
-function press(){A.init();if(!inp.down){inp.down=true;inp.pr=true;}}
-function release(){inp.down=false;}
+// held = what keeps the breath in: the BLOW button, each finger on the screen, each blow key.
+// One of them letting go does not cut the others (a second finger tapping the screen must not end a breath held on the button).
+const inp={down:false,pr:false,jt:0},held=new Set();
+function press(k){A.init();inp.pr=true;held.add(k===undefined?'_':k);inp.down=true;}
+function release(k){if(k===undefined)held.clear();else held.delete(k);inp.down=held.size>0;}
 function jumpPress(){A.init();inp.jt=.15;inp.pr=true;}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();ptr.add(e.pointerId);try{cv.setPointerCapture(e.pointerId);}catch(_){}press();});
-const pUp=e=>{ptr.delete(e.pointerId);A.init();if(!ptr.size)release();};
+cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}press('p'+e.pointerId);});
+const pUp=e=>{A.init();release('p'+e.pointerId);};
 cv.addEventListener('pointerup',pUp);cv.addEventListener('pointercancel',pUp);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 const bj=document.getElementById('bj'),bb=document.getElementById('bb'),ctl=document.getElementById('ctl');
 bj.addEventListener('pointerdown',e=>{e.preventDefault();bj.classList.add('on');jumpPress();});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>bj.addEventListener(t,()=>bj.classList.remove('on')));
-bb.addEventListener('pointerdown',e=>{e.preventDefault();try{bb.setPointerCapture(e.pointerId);}catch(_){}bb.classList.add('on');press();});
-['pointerup','pointercancel'].forEach(t=>bb.addEventListener(t,()=>{bb.classList.remove('on');release();}));
+bb.addEventListener('pointerdown',e=>{e.preventDefault();try{bb.setPointerCapture(e.pointerId);}catch(_){}bb.classList.add('on');press('bb');});
+['pointerup','pointercancel'].forEach(t=>bb.addEventListener(t,()=>{bb.classList.remove('on');release('bb');}));
 [bj,bb].forEach(b=>b.addEventListener('contextmenu',e=>e.preventDefault()));
 if(!TOUCH){bj.innerHTML='▲<br>ПРЫЖОК<small>пробел</small>';bb.innerHTML='<small>держи X</small>ДУТЬ';}
 const JUMPK=new Set(['Space','ArrowUp','KeyW']),BLOWK=new Set(['KeyX','KeyZ','Enter','ShiftLeft','ShiftRight']);
@@ -100,10 +106,10 @@ addEventListener('keydown',e=>{
   if(e.target&&e.target.closest&&e.target.closest('#fin'))return;
   if(e.code==='KeyM'){setMute(A.on);return;}
   if(JUMPK.has(e.code)){e.preventDefault();if(!e.repeat)jumpPress();}
-  else if(BLOWK.has(e.code)){e.preventDefault();if(!e.repeat)press();}
+  else if(BLOWK.has(e.code)){e.preventDefault();if(!e.repeat)press(e.code);}
 });
-addEventListener('keyup',e=>{if(BLOWK.has(e.code)){e.preventDefault();release();}});
-addEventListener('blur',()=>{ptr.clear();release();bb.classList.remove('on');});
+addEventListener('keyup',e=>{if(BLOWK.has(e.code)){e.preventDefault();release(e.code);}});
+addEventListener('blur',()=>{release();bb.classList.remove('on');});
 
 // ---------- core: 8-bit sound ----------
 const SONGS={
@@ -421,13 +427,15 @@ function moveAnton(dt,P){const L=P.L;
   an.wx+=vx*dt;an.walking=an.og&&vx>0;if(an.walking)an.wt+=dt;
   if(inp.jt>0&&(an.og||an.coy>0)&&!an.dead&&an.stun<=0){an.vy=JUMPV;an.og=false;an.coy=0;inp.jt=0;A.sfx('jump');stats.jumps++;}
   if(an.og){if(pitAt(L,an.wx+11)){an.og=false;an.coy=.12;}}
-  else{an.vy+=GRAV*dt;an.y+=an.vy*dt;if(an.coy>0)an.coy-=dt;
-    if(an.vy>0&&an.y>=GY&&an.y<GY+10&&!pitAt(L,an.wx+11)){an.y=GY;an.vy=0;an.og=true;}}
-  if(an.y>H+24)fellInPit(P);}
+  // landing: crossing the ground line this frame (a long frame on a slow phone must not drop Tony through the floor),
+  // or up to 10 px under it (a jump that barely reaches the far edge of a pit still lands)
+  else{const py=an.y;an.vy+=GRAV*dt;an.y+=an.vy*dt;if(an.coy>0)an.coy-=dt;
+    if(an.vy>0&&an.y>=GY&&(py<=GY||an.y<GY+10)&&!pitAt(L,an.wx+11)){an.y=GY;an.vy=0;an.og=true;}}
+  if(an.y>H+24&&!an.dead)fellInPit(P);} // dead already: keep falling, the lost screen comes after 1.5 s
 function fellInPit(P){const p=P.L.pits.filter(q=>q[0]<an.wx+30).pop()||[an.wx+30];
   hurtAnton(P,null,true);A.sfx('fall');if(an.dead){an.y=H+10;an.vy=0;return;}
   an.wx=p[0]-24;an.y=GY;an.vy=0;an.og=true;an.inv=1.6;}
-function hurtAnton(P,f,pit){an.zen--;stats.hits++;an.inv=1.4;an.stun=pit?0:.4;an.charging=false;an.ch=0;an.over=0;
+function hurtAnton(P,f,pit){if(an.dead)return;an.zen--;stats.hits++;an.inv=1.4;an.stun=pit?0:.4;an.charging=false;an.ch=0;an.over=0;
   if(f){f.x+=34;if(f.k==='s')f.alt=f.alt0;say(f,pick(LINES.hitA),1.6);}
   A.sfx('hurt');shake=3;addFx('-1 ДЗЕН',an.wx-P.cam+11,an.y-44,'#f39ab0',6,.9);
   if(an.zen<=0){an.dead=.01;A.song=null;}}
